@@ -1,0 +1,42 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: filmbff-web
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: postgres://filmbff:filmbff@db:5432/filmbff
+      NODE_ENV: development
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+    volumes:
+      - .:/app
+      - web_node_modules:/app/node_modules
+      - web_next:/app/.next
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npm install && npm run dev -- -H 0.0.0.0 -p 3000"
+
+  db:
+    image: postgres:16-alpine
+    container_name: filmbff-db
+    environment:
+      POSTGRES_USER: filmbff
+      POSTGRES_PASSWORD: filmbff
+      POSTGRES_DB: filmbff
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U filmbff -d filmbff"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  web_node_modules:
+  web_next:
